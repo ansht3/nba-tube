@@ -72,6 +72,25 @@ export function recordWatch(list: SavedVideo[], video: SavedVideo): SavedVideo[]
   return [video, ...removeSaved(list, video.id)].slice(0, MAX_HISTORY);
 }
 
+/**
+ * Ids in `list` that were opened after they were added: a history entry for
+ * the same video with a later time. Opening a video before saving it does not
+ * count, so something saved to rewatch is not marked as done.
+ */
+export function watchedAfterSaving(list: SavedVideo[], history: SavedVideo[]): Set<string> {
+  const openedAt = new Map(history.map((entry) => [entry.id, entry.savedAt]));
+  const watched = new Set<string>();
+  for (const entry of list) {
+    const at = openedAt.get(entry.id);
+    if (at !== undefined && at >= entry.savedAt) watched.add(entry.id);
+  }
+  return watched;
+}
+
+export function removeMany(list: SavedVideo[], ids: ReadonlySet<string>): SavedVideo[] {
+  return list.filter((entry) => !ids.has(entry.id));
+}
+
 const EMPTY: SavedVideo[] = [];
 
 export const likedStore = createStore({ key: STORAGE_KEYS.liked, fallback: EMPTY, parse: (stored) => parseSavedList(stored) });

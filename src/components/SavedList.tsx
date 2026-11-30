@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { formatShortDate, pluralize } from "@/lib/format";
 import { playAllHref, savedListAsPlaylist, type SavedListId } from "@/lib/queue";
-import { removeSaved, type SavedVideo } from "@/lib/storage/library";
+import { historyStore, removeMany, removeSaved, watchedAfterSaving, type SavedVideo } from "@/lib/storage/library";
 import type { Store } from "@/lib/storage/store";
 import { useStore } from "@/lib/storage/use-store";
 import { useKnownVideoIds } from "@/lib/use-known-videos";
@@ -24,11 +24,15 @@ interface Props {
   clearAllLabel?: string;
   /** When set, the list can be played from the top inside the site, in the order shown. */
   queueId?: SavedListId;
+  /** Watch later: label entries opened since they were saved, and offer to remove them together. */
+  markWatched?: boolean;
 }
 
 /** The body of the Watch later, Liked and History pages. */
-export function SavedList({ store, dateVerb, removeLabel, emptyTitle, emptyHint, clearAllLabel, queueId }: Props) {
+export function SavedList({ store, dateVerb, removeLabel, emptyTitle, emptyHint, clearAllLabel, queueId, markWatched }: Props) {
   const list = useStore(store);
+  const history = useStore(historyStore);
+  const watched = markWatched ? watchedAfterSaving(list, history) : new Set<string>();
   const known = useKnownVideoIds(list.map((saved) => saved.id));
   const [confirmingClear, setConfirmingClear] = useState(false);
   // Removing a row removes the focused button with it. Focus moves to the list
@@ -64,6 +68,18 @@ export function SavedList({ store, dateVerb, removeLabel, emptyTitle, emptyHint,
             Play all
           </Link>
         )}
+        {watched.size > 0 && (
+          <button
+            type="button"
+            className="pill"
+            onClick={() => {
+              store.update((current) => removeMany(current, watched));
+              summary.current?.focus();
+            }}
+          >
+            Remove watched ({watched.size.toLocaleString("en-US")})
+          </button>
+        )}
         {clearAllLabel &&
           (confirmingClear ? (
             <div className="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label={clearAllLabel}>
@@ -94,7 +110,7 @@ export function SavedList({ store, dateVerb, removeLabel, emptyTitle, emptyHint,
             key={saved.id}
             saved={saved}
             inCatalog={known ? known.has(saved.id) : true}
-            note={`${dateVerb} ${formatShortDate(new Date(saved.savedAt).toISOString())}`}
+            note={`${dateVerb} ${formatShortDate(new Date(saved.savedAt).toISOString())}${watched.has(saved.id) ? " · Watched" : ""}`}
             removeLabel={removeLabel}
             onRemove={() => {
               store.update((current) => removeSaved(current, saved.id));

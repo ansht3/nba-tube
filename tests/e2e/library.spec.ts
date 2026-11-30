@@ -133,3 +133,26 @@ test("data saved before this version still appears in every list", async ({ page
   await page.getByRole("link", { name: /Saved earlier/ }).click();
   await expect(page.getByText(second.title, { exact: true })).toBeVisible();
 });
+
+test("Watch later marks what was opened after saving and removes those together", async ({ page }) => {
+  const [first, second] = builtCatalog();
+  const entry = (video: { youtubeId: string; title: string; channelTitle: string }, savedAt: number) => ({ id: video.youtubeId, title: video.title, channelTitle: video.channelTitle, savedAt });
+  await page.goto("/");
+  await page.evaluate(
+    ([later, history]) => {
+      localStorage.setItem("nbatube:v1:watch-later", JSON.stringify(later));
+      localStorage.setItem("nbatube:v1:history", JSON.stringify(history));
+    },
+    // The first was opened after it was saved; the second was never opened.
+    [
+      [entry(first, 1_000), entry(second, 1_000)],
+      [entry(first, 2_000)],
+    ],
+  );
+  await page.goto("/watch-later/");
+  await expect(page.getByText(/· Watched/)).toHaveCount(1);
+  await page.getByRole("button", { name: "Remove watched (1)" }).click();
+  await expect(page.getByText(first.title, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(second.title, { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Remove watched/ })).toHaveCount(0);
+});

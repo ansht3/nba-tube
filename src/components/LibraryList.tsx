@@ -14,6 +14,7 @@ const LISTS = {
     emptyHint: "Use the clock button on any video to add it to this queue.",
     clearAllLabel: undefined,
     queueId: "later",
+    markWatched: true,
   },
   liked: {
     store: likedStore,
