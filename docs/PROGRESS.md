@@ -34,6 +34,17 @@ in-site playlist playback, library export and import, same-game related videos,
 `/api/health`, and a load test. Manual steps and unverified items:
 docs/OPERATIONS.md. The plan: docs/MIGRATION.md.
 
+## Library and classifier fixes (2026-11-30, branch `dev`)
+
+- Watch later marks an entry "Watched" once it has been opened after it was
+  saved, and a "Remove watched" button clears those together. Nothing is
+  removed automatically, so Next keeps working while playing Watch later.
+- Highlights led by a player's name and a phrase in capitals ("Bryce Hopkins PUT
+  ON A SHOW | Game Highlights DEN vs. TOR") are player highlights (rule
+  `highlights-player-lead`). A team name at the front is still the game.
+- Verified: lint, typecheck, 549 unit tests, build, and 182 browser tests
+  (14 skipped by design) on desktop and mobile Chromium.
+
 ## Opponent tagging (2026-11-24, branch `dev`)
 
 - Team-channel videos are tagged with the opponent when the title names it
