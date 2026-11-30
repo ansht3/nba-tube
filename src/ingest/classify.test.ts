@@ -56,6 +56,21 @@ describe("classifyTitle accepts", () => {
     ]);
   });
 
+  it("player highlights led by the player's name before a generic Game Highlights", () => {
+    expectAccepted([
+      ["Bryce Hopkins PUT ON A SHOW | Game Highlights DEN vs. TOR", "PLAYER_HIGHLIGHTS", null], // Raptors
+    ]);
+    expect(classifyTitle("Bryce Hopkins PUT ON A SHOW | Game Highlights DEN vs. TOR")).toMatchObject({
+      ruleId: "highlights-player-lead",
+    });
+    // A team in front, or a sentence in ordinary case, is still the game.
+    expectAccepted([
+      ["Phoenix Suns beat Los Angeles Clippers 133-110 | Game Highlights 11-10-26", "GAME_HIGHLIGHTS", null], // Suns
+      ["OKC Thunder vs Washington Wizards | Game Highlights | November 7, 2026", "GAME_HIGHLIGHTS", null], // Thunder
+      ["Toronto Raptors TAKE DOWN DENVER | Game Highlights", "GAME_HIGHLIGHTS", null], // (synthetic: team in front)
+    ]);
+  });
+
   it("stat-line titles that never say highlights", () => {
     expectAccepted([
       ["Kyrie Irving (35 points) vs. Indiana Pacers | November 9, 2026", "PLAYER_HIGHLIGHTS", null], // Mavericks

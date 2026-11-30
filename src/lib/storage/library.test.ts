@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_HISTORY, isSaved, parseSavedList, recordWatch, removeSaved, toSavedVideo, toggleSaved, type SavedVideo } from "./library";
+import { MAX_HISTORY, isSaved, parseSavedList, recordWatch, removeMany, removeSaved, toSavedVideo, toggleSaved, watchedAfterSaving, type SavedVideo } from "./library";
 
 function saved(id: string, savedAt = 1): SavedVideo {
   return { id: id.padEnd(11, "_"), title: `Title ${id}`, channelTitle: "NBA", savedAt };
@@ -86,5 +86,30 @@ describe("recordWatch", () => {
     for (let index = 0; index < MAX_HISTORY + 20; index++) history = recordWatch(history, saved(`v${index}`));
     expect(history).toHaveLength(MAX_HISTORY);
     expect(history[0]).toEqual(saved(`v${MAX_HISTORY + 19}`));
+  });
+});
+
+describe("watchedAfterSaving", () => {
+  const saved = (id: string, savedAt: number): SavedVideo => ({ id: id.padEnd(11, "x"), title: id, channelTitle: "NBA", savedAt });
+
+  it("marks entries opened after they were saved", () => {
+    const later = [saved("a", 100), saved("b", 100), saved("c", 100)];
+    const history = [saved("a", 150), saved("c", 100)];
+    expect(watchedAfterSaving(later, history)).toEqual(new Set([saved("a", 0).id, saved("c", 0).id]));
+  });
+
+  it("does not count a video opened before it was saved to rewatch", () => {
+    expect(watchedAfterSaving([saved("a", 200)], [saved("a", 150)]).size).toBe(0);
+  });
+
+  it("is empty without history", () => {
+    expect(watchedAfterSaving([saved("a", 1)], []).size).toBe(0);
+  });
+});
+
+describe("removeMany", () => {
+  it("drops the given ids and keeps the order of the rest", () => {
+    const list = ["a", "b", "c"].map((id) => ({ id: id.padEnd(11, "x"), title: id, channelTitle: "NBA", savedAt: 1 }));
+    expect(removeMany(list, new Set([list[1].id])).map((entry) => entry.title)).toEqual(["a", "c"]);
   });
 });

@@ -1,12 +1,15 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { formatShortDate, pluralize } from "@/lib/format";
-import { removeSaved, type SavedVideo } from "@/lib/storage/library";
+import { playAllHref, savedListAsPlaylist, type SavedListId } from "@/lib/queue";
+import { historyStore, removeMany, removeSaved, watchedAfterSaving, type SavedVideo } from "@/lib/storage/library";
 import type { Store } from "@/lib/storage/store";
 import { useStore } from "@/lib/storage/use-store";
-import { useCatalog } from "@/lib/use-catalog";
+import { useKnownVideoIds } from "@/lib/use-known-videos";
 import { EmptyState } from "./EmptyState";
+import { PlayIcon } from "./icons";
 import { SavedRow } from "./SavedRow";
 import { StorageNotice } from "./StorageNotice";
 
@@ -19,12 +22,18 @@ interface Props {
   emptyHint: string;
   /** When set, the list can be emptied in one step, after a confirmation. */
   clearAllLabel?: string;
+  /** When set, the list can be played from the top inside the site, in the order shown. */
+  queueId?: SavedListId;
+  /** Watch later: label entries opened since they were saved, and offer to remove them together. */
+  markWatched?: boolean;
 }
 
 /** The body of the Watch later, Liked and History pages. */
-export function SavedList({ store, dateVerb, removeLabel, emptyTitle, emptyHint, clearAllLabel }: Props) {
+export function SavedList({ store, dateVerb, removeLabel, emptyTitle, emptyHint, clearAllLabel, queueId, markWatched }: Props) {
   const list = useStore(store);
-  const catalog = useCatalog(list.length > 0);
+  const history = useStore(historyStore);
+  const watched = markWatched ? watchedAfterSaving(list, history) : new Set<string>();
+  const known = useKnownVideoIds(list.map((saved) => saved.id));
   const [confirmingClear, setConfirmingClear] = useState(false);
   // Removing a row removes the focused button with it. Focus moves to the list
   // summary instead of falling back to the top of the page.
@@ -42,8 +51,9 @@ export function SavedList({ store, dateVerb, removeLabel, emptyTitle, emptyHint,
     );
   }
 
-  // Until the catalog has loaded, assume every entry still has a page.
-  const known = catalog.status === "ready" ? new Set(catalog.videos.map((video) => video.youtubeId)) : null;
+  // Until the lookup has answered, assume every entry still has a page. Play all starts at the first video that has one.
+  const firstPlayable = queueId ? list.find((saved) => (known ? known.has(saved.id) : true)) : undefined;
+  const playAll = queueId && firstPlayable ? playAllHref(savedListAsPlaylist(queueId, [firstPlayable])) : null;
 
   return (
     <>
@@ -52,6 +62,24 @@ export function SavedList({ store, dateVerb, removeLabel, emptyTitle, emptyHint,
         <p ref={summary} tabIndex={-1} className="text-sm text-muted">
           {pluralize(list.length, "video")}
         </p>
+        {playAll && (
+          <Link href={playAll} className="pill">
+            <PlayIcon />
+            Play all
+          </Link>
+        )}
+        {watched.size > 0 && (
+          <button
+            type="button"
+            className="pill"
+            onClick={() => {
+              store.update((current) => removeMany(current, watched));
+              summary.current?.focus();
+            }}
+          >
+            Remove watched ({watched.size.toLocaleString("en-US")})
+          </button>
+        )}
         {clearAllLabel &&
           (confirmingClear ? (
             <div className="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label={clearAllLabel}>
@@ -82,7 +110,7 @@ export function SavedList({ store, dateVerb, removeLabel, emptyTitle, emptyHint,
             key={saved.id}
             saved={saved}
             inCatalog={known ? known.has(saved.id) : true}
-            note={`${dateVerb} ${formatShortDate(new Date(saved.savedAt).toISOString())}`}
+            note={`${dateVerb} ${formatShortDate(new Date(saved.savedAt).toISOString())}${watched.has(saved.id) ? " · Watched" : ""}`}
             removeLabel={removeLabel}
             onRemove={() => {
               store.update((current) => removeSaved(current, saved.id));
