@@ -15,8 +15,11 @@ the top.
   uploads match no rule, for example "Stephen Curry CLUTCH FLURRY Defeats Magic"
   (probably highlights, but the title does not say so). They can be added by id
   in `data/overrides.json`.
-- **A few highlight packages are mislabelled game versus player.** "Bryce Hopkins
-  PUT ON A SHOW | Game Highlights DEN vs. TOR" is filed as game highlights.
+- **A few highlight packages may still be mislabelled game versus player.**
+  "Bryce Hopkins PUT ON A SHOW | Game Highlights DEN vs. TOR" is now player
+  highlights (rule `highlights-player-lead`: a name in ordinary capitals, then
+  a phrase in all capitals). A player title written in ordinary case before a
+  generic "Game Highlights" is still filed as the game.
 - **Opponents are tagged only when the title names them exactly.** A team
   channel's "Hawks vs. Lakers Postgame…" now appears under both teams, but
   "Highlights vs Milwaukee" (a city, not a team) stays under the channel's team

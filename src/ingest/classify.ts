@@ -165,6 +165,26 @@ function highlightSubject(title: string): "player" | "team" | "unknown" {
   return PERSON_NAME.test(subject) ? "player" : "unknown";
 }
 
+// A name in ordinary capitals, then a shouted phrase: "Bryce Hopkins PUT ON A
+// SHOW". Each name word has a lowercase letter, so the phrase is where the
+// capitals start; a trailing suffix ("Jr.", "III") stays with the name.
+const NAME_THEN_CAPS =
+  /^(\p{Lu}[\p{Ll}.'-]*\p{Ll}[\p{L}.'-]*(?: (?:\p{Lu}[\p{Ll}.'-]*\p{Ll}[\p{L}.'-]*|Jr\.|Sr\.|II|III|IV)){1,3}) \p{Lu}{2,}\b/u;
+
+/**
+ * "Bryce Hopkins PUT ON A SHOW | Game Highlights DEN vs. TOR": the generic
+ * "Game Highlights" segment names no subject, but the lead segment is a
+ * player and what he did. A team at the front ("Toronto Raptors TAKE DOWN
+ * DENVER") is the game, so team names never count.
+ */
+function leadsWithPlayer(title: string): boolean {
+  const lead = title.split(/\s*\|\s*/)[0];
+  const match = NAME_THEN_CAPS.exec(lead);
+  if (!match) return false;
+  const name = match[1].toLowerCase();
+  return !isTeamReference(name) && !name.split(" ").some((word) => isTeamReference(word));
+}
+
 const FINAL_SCORE = /\b\d{2,3}\s?-\s?\d{2,3}\b/;
 const RESULT_WORD = /\b(?:win|victory|loss) (?:over|against|to)\b|\b(?:defeats?|beats?|falls? to|tops?)\b/i;
 const TEAM_RESULT = /^(.+?) (?:defeats?|beats?|takes? on|falls? to) (?:the )?(.+?)(?: at .+)?$/i;
@@ -207,6 +227,7 @@ function classifyHighlights(title: string): Classification {
   if (subject === "team") return accept("GAME_HIGHLIGHTS", null, "highlights-team");
   if (STAT_LINE.test(title)) return accept("PLAYER_HIGHLIGHTS", null, "highlights-stat-line");
   if (subject === "player") return accept("PLAYER_HIGHLIGHTS", null, "highlights-named-player");
+  if (leadsWithPlayer(title)) return accept("PLAYER_HIGHLIGHTS", null, "highlights-player-lead");
   return accept("GAME_HIGHLIGHTS", null, "highlights-game");
 }
 
